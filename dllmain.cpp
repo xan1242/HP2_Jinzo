@@ -285,22 +285,27 @@ bool LoadCarData(HP2GinsuCar* car)
 	{
 		if (car->exhaust.bTransposeToGin)
 			car->exhaust.transpose = car->exhaust.ginStream->GetMinFrequency() - MinRPM;
-		else
+		else if (car->exhaust.minRPM)
 			car->exhaust.ginStream->SetMinFrequency(car->exhaust.minRPM);
 
-		car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM);
-		car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart);
+		if (car->exhaust.maxRPM)
+			car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM);
+
+		if (car->exhaust.redlineStart)
+			car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart);
 	}
 
 	if (car->engine.ginStream)
 	{
 		if (car->engine.bTransposeToGin)
 			car->engine.transpose = car->engine.ginStream->GetMinFrequency() - MinRPM;
-		else
+		else if (car->engine.minRPM)
 			car->engine.ginStream->SetMinFrequency(car->engine.minRPM);
 
-		car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM);
-		car->engine.ginStream->SetRedlineStart(car->engine.redlineStart);
+		if (car->engine.maxRPM)
+			car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM);
+		if (car->engine.redlineStart)
+			car->engine.ginStream->SetRedlineStart(car->engine.redlineStart);
 	}
 
 	return true;
