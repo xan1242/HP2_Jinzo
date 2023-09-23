@@ -286,6 +286,7 @@ bool LoadCarData(HP2GinsuCar* car)
 		if (car->exhaust.bTransposeToGin)
 		{
 			car->exhaust.transpose = car->exhaust.ginStream->GetMinFrequency() - MinRPM;
+			car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart);
 		}
 		else
 		{
@@ -300,6 +301,7 @@ bool LoadCarData(HP2GinsuCar* car)
 		if (car->engine.bTransposeToGin)
 		{
 			car->engine.transpose = car->engine.ginStream->GetMinFrequency() - MinRPM;
+			car->engine.ginStream->SetRedlineStart(car->engine.redlineStart);
 		}
 		else
 		{
