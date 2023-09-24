@@ -284,28 +284,32 @@ bool LoadCarData(HP2GinsuCar* car)
 	if (car->exhaust.ginStream)
 	{
 		if (car->exhaust.bTransposeToGin)
-			car->exhaust.transpose = car->exhaust.ginStream->GetMinFrequency() - MinRPM;
-		else if (car->exhaust.minRPM)
-			car->exhaust.ginStream->SetMinFrequency(car->exhaust.minRPM);
+		{
+			car->exhaust.transpose = MinRPM - car->exhaust.ginStream->GetMinFrequency();
+			car->exhaust.ginStream->SetMinFrequency(car->exhaust.ginStream->GetMinFrequency() + car->exhaust.transpose);
+		}
 
+		if (car->exhaust.minRPM)
+			car->exhaust.ginStream->SetMinFrequency(car->exhaust.minRPM + car->exhaust.transpose);
 		if (car->exhaust.maxRPM)
-			car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM);
-
+			car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM + car->exhaust.transpose);
 		if (car->exhaust.redlineStart)
-			car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart);
+			car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart + car->exhaust.transpose);
 	}
 
 	if (car->engine.ginStream)
 	{
 		if (car->engine.bTransposeToGin)
-			car->engine.transpose = car->engine.ginStream->GetMinFrequency() - MinRPM;
-		else if (car->engine.minRPM)
-			car->engine.ginStream->SetMinFrequency(car->engine.minRPM);
-
+		{
+			car->engine.transpose = MinRPM - car->engine.ginStream->GetMinFrequency();
+			car->engine.ginStream->SetMinFrequency(car->engine.ginStream->GetMinFrequency() + car->engine.transpose);
+		}
+		if (car->engine.minRPM)
+			car->engine.ginStream->SetMinFrequency(car->engine.minRPM + car->engine.transpose);
 		if (car->engine.maxRPM)
-			car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM);
+			car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM + car->engine.transpose);
 		if (car->engine.redlineStart)
-			car->engine.ginStream->SetRedlineStart(car->engine.redlineStart);
+			car->engine.ginStream->SetRedlineStart(car->engine.redlineStart + car->engine.transpose);
 	}
 
 	return true;
@@ -502,6 +506,38 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 				car->engine.bTransposeToGin = false;
 			else
 				car->exhaust.bTransposeToGin = false;
+			bReadOneValue = true;
+		}
+	}
+
+	if ((*ini)[section].has("TransposeManual"))
+	{
+		std::string l = (*ini)[section]["TransposeManual"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			float rl = 0;
+			gs->SetMinFrequency(gs->GetMinFrequency() + f);
+			gs->SetMaxFrequency(gs->GetMaxFrequency() + f);
+
+			if (bIsEngine)
+			{
+				car->engine.transpose = f;
+				car->engine.bTransposeToGin = true;
+				if (car->engine.redlineStart)
+					rl = car->engine.redlineStart;
+			}
+			else
+			{
+				car->exhaust.transpose = f;
+				car->exhaust.bTransposeToGin = true;
+				if (car->exhaust.redlineStart)
+					rl = car->exhaust.redlineStart;
+			}
+
+			if (rl)
+				gs->SetRedlineStart(rl + f);
+
 			bReadOneValue = true;
 		}
 	}
