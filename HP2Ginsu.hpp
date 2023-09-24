@@ -24,7 +24,6 @@ private:
 		float maxRPM;
 		float redlineStart;
 		float transpose;
-		//uintptr_t oldPt1;
 		uintptr_t ptrLeftChan;
 		uintptr_t ptrRightChan;
 		bool bAddedLeftChan;
@@ -40,9 +39,12 @@ public:
 	uint32_t carID;
 	uint32_t audEngineIdx;
 	bool bIsEngineActive;
+	bool bIsOpponent;
 	BASSGinsuPlayer* player;
 	HP2GinsuElement exhaust;
 	HP2GinsuElement engine;
+	int16_t bufExhaust[512];
+	int16_t bufEngine[512];
 
 	bool RegisterBuffer(int16_t* buffer, bool bIsEngine)
 	{
@@ -117,13 +119,14 @@ public:
 		}
 	}
 
-	HP2GinsuCar(BASSGinsuPlayer* pPlayer, const char* name, uint32_t id, uint32_t audIdx)
+	HP2GinsuCar(BASSGinsuPlayer* pPlayer, const char* name, uint32_t id, uint32_t audIdx, bool _bIsOpponent)
 	{
 		carName = name;
 		carID = id;
 		audEngineIdx = audIdx;
 		bIsEngineActive = false;
 		player = pPlayer;
+		bIsOpponent = _bIsOpponent;
 
 		exhaust = { 0 };
 		engine = { 0 };
@@ -192,9 +195,9 @@ public:
 		return nullptr;
 	}
 
-	HP2GinsuCar* AddCar(BASSGinsuPlayer* pPlayer, const char* name, uint32_t id, uint32_t audidx)
+	HP2GinsuCar* AddCar(BASSGinsuPlayer* pPlayer, const char* name, uint32_t id, uint32_t audidx, bool bIsOpponent)
 	{
-		HP2GinsuCar* c = new HP2GinsuCar(pPlayer, name, id, audidx);
+		HP2GinsuCar* c = new HP2GinsuCar(pPlayer, name, id, audidx, bIsOpponent);
 		if (c == nullptr)
 			return nullptr;
 

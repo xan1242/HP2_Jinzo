@@ -139,12 +139,22 @@ void GinsuRPMUpdater()
 		for (int i = 0; i < gGinsu.cars.size(); i++)
 		{
 			uintptr_t that = *(uintptr_t*)0x0083C024;
-			uintptr_t carPtr = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), gGinsu.cars[i]->carID);
+			uintptr_t carPtr = 0;
+
+			if (gGinsu.cars[i]->bIsOpponent)
+			{
+				carPtr = *(uintptr_t*)(that + 0x44);
+				carPtr = *(uintptr_t*)(carPtr + (gGinsu.cars[i]->carID * 4));
+			}
+			else
+			{
+				carPtr = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), gGinsu.cars[i]->carID);
+			}
 
 			if (carPtr)
 			{
 				float rpmval = *(float*)(carPtr + 4) * 9.5492964f;
-				float throttle = (float)(*(uint8_t*)(carPtr + 0x628)) / 255.0f;
+				float throttle = (float)(*(uint8_t*)(carPtr + 0x62F)) / 255.0f;
 				float speedMPS = *(float*)(carPtr + 0x738);
 				bool bCurrentlyShifting = *(uint8_t*)(carPtr + 0x64) != 0;
 				bool bIsInReverse = *(uint8_t*)(carPtr + 0x60) == 0;
@@ -958,7 +968,7 @@ bool LoadBankHook(uint32_t caridx)
 	
 	if (std::filesystem::exists(iniPath))
 	{
-		HP2GinsuCar* c = gGinsu.AddCar(gPlayer, curCarName, curCarID, caridx);
+		HP2GinsuCar* c = gGinsu.AddCar(gPlayer, curCarName, curCarID, caridx, false);
 		if (c == nullptr)
 			return false;
 
@@ -1057,8 +1067,68 @@ void __declspec(naked) hkPreLoadBank()
 	}
 }
 
-int16_t tmpBuf[2048];
-int16_t tmpBufEngine[2048];
+char debugprintbuf[1024];
+
+int LoadOpponentBankHook(const char* vivname, const char* bnkname, uint32_t audidx, uint32_t unk)
+{
+	uintptr_t regESI;
+	_asm mov regESI, esi
+
+	uintptr_t that = *(uintptr_t*)0x0083C024;
+	uintptr_t carPtr = *(uintptr_t*)(that + 0x44);
+	carPtr = *(uintptr_t*)(carPtr + regESI);
+
+	uintptr_t carPtr2 = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), 0);
+	if (carPtr == carPtr2)
+		return reinterpret_cast<int(*)(const char*, const char*, uint32_t, uint32_t)>(0x00514F90)(vivname, bnkname, audidx, unk);
+
+	char* carName = (char*)(carPtr + 0x5FC);
+	sprintf(debugprintbuf, "OppCar[%d]: %s: 0x%X (%s)\n", regESI / 4, carName, carPtr, bnkname);
+	OutputDebugStringA(debugprintbuf);
+
+	std::filesystem::path iniPath(HP2_GINSU_BASE_PATH);
+	std::string ininame = carName;
+	ininame += ".ini";
+	iniPath.append(ininame);
+	
+	if (std::filesystem::exists(iniPath))
+	{
+		HP2GinsuCar* c = gGinsu.AddCar(gPlayer, carName, regESI / 4, audidx, true);
+		if (c == nullptr)
+			return reinterpret_cast<int(*)(const char*, const char*, uint32_t, uint32_t)>(0x00514F90)(vivname, bnkname, audidx, unk);
+
+		if (LoadGinConfig(iniPath, c, false))
+		{
+			std::filesystem::path bufrpath = HP2_GINSU_BASE_PATH;
+			bufrpath.append("common\\ginbufr.viv");
+
+			int retval = reinterpret_cast<int(*)(const char*, const char*, uint32_t, uint32_t)>(0x00514F90)(bufrpath.string().c_str(), "ginbufr.bnk", audidx, unk);
+			if (!retval)
+				return reinterpret_cast<int(*)(const char*, const char*, uint32_t, uint32_t)>(0x00514F90)(vivname, bnkname, audidx, unk);
+
+			uint32_t idxExhaust = 4 * audidx + 2;
+			int16_t* ptrExhaust = ((int16_t**)0x007F0818)[idxExhaust];
+			c->RegisterBuffer(ptrExhaust, false);
+		}
+
+		return 1;
+	}
+
+	return reinterpret_cast<int(*)(const char*, const char*, uint32_t, uint32_t)>(0x00514F90)(vivname, bnkname, audidx, unk);
+}
+
+// a3 = pitch
+void OppEngineSoundHook(int a1, int a2, int pitchbend, int a4, int a5, int a6, int a7)
+{
+	sprintf(debugprintbuf, "0x%X 0x%X 0x%X 0x%X 0x%X 0x%X 0x%X\n", a1, a2, pitchbend, a4, a5, a6, a7);
+	OutputDebugStringA(debugprintbuf);
+
+	if (a2 != 0)
+		return;
+
+	return reinterpret_cast<void(*)(int, int, int, int, int, int, int)>(0x0051D570)(a1, 0, 0x40, a4, a5, a6, a7);
+
+}
 
 uint32_t BufferHook3(uintptr_t srcBuffer, uint32_t lenSamps, float* dest, float* dest2, uint32_t unk)
 {
@@ -1066,24 +1136,24 @@ uint32_t BufferHook3(uintptr_t srcBuffer, uint32_t lenSamps, float* dest, float*
 	{
 		if (!activeCar->engine.bOnRightChan)
 		{
-			activeCar->engine.ginStream->GetData(tmpBufEngine, lenSamps * 2);
+			activeCar->engine.ginStream->GetData(activeCar->bufEngine, lenSamps * 2);
 		}
 
 		for (int i = 0; i < lenSamps; i++)
 		{
-			dest2[i] = (float)tmpBufEngine[i];
+			dest2[i] = (float)activeCar->bufEngine[i];
 		}
 	}
 	else
 	{
 		if (!activeCar->exhaust.bOnRightChan)
 		{
-			activeCar->exhaust.ginStream->GetData(tmpBuf, lenSamps * 2);
+			activeCar->exhaust.ginStream->GetData(activeCar->bufExhaust, lenSamps * 2);
 		}
 
 		for (int i = 0; i < lenSamps; i++)
 		{
-			dest2[i] = (float)tmpBuf[i];
+			dest2[i] = (float)activeCar->bufExhaust[i];
 		}
 	}
 
@@ -1091,6 +1161,13 @@ uint32_t BufferHook3(uintptr_t srcBuffer, uint32_t lenSamps, float* dest, float*
 	return lenSamps;
 }
 
+void DeinitHook(const char* str)
+{
+	bUpdateThreadRunning = false;
+	gGinsu.DeleteAllCars();
+
+	reinterpret_cast<void(*)(const char*, ...)>(0x538140)(str);
+}
 
 #pragma runtime_checks("", restore)
 
@@ -1113,6 +1190,17 @@ int Init()
 	injector::MakeCALL(0x00434E59, hkSetPitchShift);
 	injector::MakeCALL(0x00434E73, hkSetPitchShift);
 	injector::MakeCALL(0x00435018, hkSetPitchShift);
+
+	injector::MakeCALL(0x0051BB31, LoadOpponentBankHook, true);
+	// disable game optimization for re-using sounds
+	injector::MakeJMP(0x0051BAF8, 0x51BB12);
+
+	injector::MakeCALL(0x0053A457, DeinitHook);
+
+	//injector::MakeCALL(0x0051B1DC, OppEngineSoundHook, true);
+	//injector::MakeCALL(0x0051B340, OppEngineSoundHook, true);
+	//injector::MakeCALL(0x0051B37D, OppEngineSoundHook, true);
+
 
 	struct PitchOverrideHook
 	{
@@ -1224,7 +1312,8 @@ int Init()
 			HP2GinsuCar* c = gGinsu.FindCarByAudIdx(caridx);
 			if (c)
 			{
-				gGinsu.DeleteCar(c);
+				if (!c->bIsOpponent)
+					gGinsu.DeleteCar(c);
 			}
 
 			reinterpret_cast<void(*)(uint32_t)>(0x5FC130)(regs.eax);
