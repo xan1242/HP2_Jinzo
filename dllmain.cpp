@@ -1147,7 +1147,27 @@ int Init()
 
 				HP2GinsuCar* c = gGinsu.FindCarByBuffer(pt2, pos2);
 				if (c)
+				{
 					*(uintptr_t*)pt0 = (uintptr_t)(&BufferHook3);
+
+					if (c->bIsEngineActive)
+					{
+						if (!c->engine.bAddedLeftChan)
+							c->engine.ptrLeftChan = pt1;
+						else
+							c->engine.ptrRightChan = pt1;
+						c->engine.bAddedLeftChan = !c->engine.bAddedLeftChan;
+					}
+					else
+					{
+						if (!c->exhaust.bAddedLeftChan)
+							c->exhaust.ptrLeftChan = pt1;
+						else
+							c->exhaust.ptrRightChan = pt1;
+						c->exhaust.bAddedLeftChan = !c->exhaust.bAddedLeftChan;
+					}
+
+				}
 			}
 		}
 	}; injector::MakeInline<InjectPCM1>(0x005F5AE5, 0x5F5AEF);
@@ -1175,17 +1195,17 @@ int Init()
 
 					if (activeCar->bIsEngineActive)
 					{
-						if (pt1 != activeCar->engine.oldPt1)
-							activeCar->engine.bOnRightChan = !activeCar->engine.bOnRightChan;
-
-						activeCar->engine.oldPt1 = pt1;
+						if (pt1 == activeCar->engine.ptrLeftChan)
+							activeCar->engine.bOnRightChan = false;
+						else if (pt1 == activeCar->engine.ptrRightChan)
+							activeCar->engine.bOnRightChan = true;
 					}
 					else
 					{
-						if (pt1 != activeCar->exhaust.oldPt1)
-							activeCar->exhaust.bOnRightChan = !activeCar->exhaust.bOnRightChan;
-
-						activeCar->exhaust.oldPt1 = pt1;
+						if (pt1 == activeCar->exhaust.ptrLeftChan)
+							activeCar->exhaust.bOnRightChan = false;
+						else if (pt1 == activeCar->exhaust.ptrRightChan)
+							activeCar->exhaust.bOnRightChan = true;
 					}
 				}
 			}

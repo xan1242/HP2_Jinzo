@@ -22,5 +22,6 @@
     <None Include="data\audio\ginsu\example.ini">
       <Filter>data\audio\ginsu</Filter>
     </None>
+    <None Include="README.md" />
   </ItemGroup>
 </Project>

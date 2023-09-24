@@ -20,8 +20,6 @@ In case a configuration file is missing or is invalid in some way, it should not
 
 - Opponent cars don't get affected - they're handled separately
 
-- Pausing/unpausing can cause the right channel to crackle - buffering issues
-
 - RPM changes are low-res in the game code and are not very smooth
 
 - Shifting sounds are completely absent in the game

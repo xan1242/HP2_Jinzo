@@ -24,7 +24,10 @@ private:
 		float maxRPM;
 		float redlineStart;
 		float transpose;
-		uintptr_t oldPt1;
+		//uintptr_t oldPt1;
+		uintptr_t ptrLeftChan;
+		uintptr_t ptrRightChan;
+		bool bAddedLeftChan;
 		BASSGinsuMultiStream* ginStream;
 	};
 
