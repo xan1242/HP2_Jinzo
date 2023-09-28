@@ -345,7 +345,7 @@ bool LoadCarData(HP2GinsuCar* car)
 
 		if (car->engine.redlineStart)
 		{
-			if (car->exhaust.bScaleToGin)
+			if (car->engine.bScaleToGin)
 			{
 				float p = (car->engine.redlineStart - car->engine.minRPM) / (car->engine.maxRPM - car->engine.minRPM);
 				if (p > 0.0)
