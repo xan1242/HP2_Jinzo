@@ -858,6 +858,28 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 		}
 	}
 
+	if ((*ini)[section].has("redlineSmackStart"))
+	{
+		std::string l = (*ini)[section]["redlineSmackStart"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetRedlineSmackStart(f);
+			bReadOneValue = true;
+		}
+	}
+
+	if ((*ini)[section].has("redlineFadeTime"))
+	{
+		std::string l = (*ini)[section]["redlineFadeTime"];
+		if (!l.empty())
+		{
+			uint32_t v = std::stoul(CleanLine(l));
+			gs->SetRedlineSmackStart(v);
+			bReadOneValue = true;
+		}
+	}
+
 	if ((*ini)[section].has("redlineGlobalVol"))
 	{
 		std::string l = (*ini)[section]["redlineGlobalVol"];
