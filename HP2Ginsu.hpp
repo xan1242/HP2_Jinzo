@@ -20,6 +20,7 @@ private:
 		bool bOnRightChan;
 		bool bOneTimeFlag;
 		bool bTransposeToGin;
+		bool bScaleToGin;
 		float minRPM;
 		float maxRPM;
 		float redlineStart;
@@ -100,7 +101,13 @@ public:
 			exhaust.ginStream->SetThrottle(throttle);
 			exhaust.ginStream->SetSpeed(speed);
 
-			if (exhaust.bTransposeToGin)
+			if (exhaust.bScaleToGin)
+			{
+				float p = (rpm - exhaust.minRPM) / (exhaust.maxRPM - exhaust.minRPM);
+				p = std::clamp(p, 0.0f, 1.0f);
+				exhaust.ginStream->SetFrequencyFromPercentage(p);
+			}
+		    else if (exhaust.bTransposeToGin)
 				exhaust.ginStream->SetFrequency(rpm + exhaust.transpose);
 			else
 				exhaust.ginStream->SetFrequency(rpm);
@@ -112,7 +119,13 @@ public:
 			engine.ginStream->SetThrottle(throttle);
 			engine.ginStream->SetSpeed(speed);
 
-			if (engine.bTransposeToGin)
+			if (exhaust.bScaleToGin)
+			{
+				float p = (rpm - engine.minRPM) / (engine.maxRPM - engine.minRPM);
+				p = std::clamp(p, 0.0f, 1.0f);
+				engine.ginStream->SetFrequencyFromPercentage(p);
+			}
+			else if (engine.bTransposeToGin)
 				engine.ginStream->SetFrequency(rpm + engine.transpose);
 			else
 				engine.ginStream->SetFrequency(rpm);

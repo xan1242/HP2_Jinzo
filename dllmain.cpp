@@ -158,8 +158,9 @@ void GinsuRPMUpdater()
 				float speedMPS = *(float*)(carPtr + 0x738);
 				bool bCurrentlyShifting = *(uint8_t*)(carPtr + 0x64) != 0;
 				bool bIsInReverse = *(uint8_t*)(carPtr + 0x60) == 0;
+				bool bIsInNeutral = *(uint8_t*)(carPtr + 0x60) == 1;
 
-				gGinsu.cars[i]->Update(rpmval, throttle, speedMPS, bCurrentlyShifting, bIsInReverse);
+				gGinsu.cars[i]->Update(rpmval, throttle, speedMPS, (bCurrentlyShifting && !bIsInNeutral), bIsInReverse);
 			}
 		}
 
@@ -304,7 +305,22 @@ bool LoadCarData(HP2GinsuCar* car)
 		if (car->exhaust.maxRPM)
 			car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM + car->exhaust.transpose);
 		if (car->exhaust.redlineStart)
-			car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart + car->exhaust.transpose);
+		{
+			if (car->exhaust.bScaleToGin)
+			{
+				float p = (car->exhaust.redlineStart - car->exhaust.minRPM) / (car->exhaust.maxRPM - car->exhaust.minRPM);
+				if (p > 0.0)
+				{
+					float minR = car->exhaust.ginStream->GetMinFrequency();
+					float maxR = car->exhaust.ginStream->GetMaxFrequency();
+					float p2 = ((maxR - minR) * p) + minR;
+
+					car->exhaust.ginStream->SetRedlineStart(p2);
+				}
+			}
+			else
+				car->exhaust.ginStream->SetRedlineStart(car->exhaust.redlineStart + car->exhaust.transpose);
+		}
 	}
 
 	if (car->engine.ginStream)
@@ -319,7 +335,22 @@ bool LoadCarData(HP2GinsuCar* car)
 		if (car->engine.maxRPM)
 			car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM + car->engine.transpose);
 		if (car->engine.redlineStart)
-			car->engine.ginStream->SetRedlineStart(car->engine.redlineStart + car->engine.transpose);
+		{
+			if (car->exhaust.bScaleToGin)
+			{
+				float p = (car->engine.redlineStart - car->engine.minRPM) / (car->engine.maxRPM - car->engine.minRPM);
+				if (p > 0.0)
+				{
+					float minR = car->engine.ginStream->GetMinFrequency();
+					float maxR = car->engine.ginStream->GetMaxFrequency();
+					float p2 = ((maxR - minR) * p) + minR;
+
+					car->engine.ginStream->SetRedlineStart(p2);
+				}
+			}
+			else
+				car->engine.ginStream->SetRedlineStart(car->engine.redlineStart + car->engine.transpose);
+		}
 	}
 
 	return true;
@@ -437,6 +468,19 @@ bool LoadGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bIsEngi
 	if (bIsEngine)
 		section = "EngineParam";
 
+	if ((*ini)[section].has("ScaleRPM"))
+	{
+		std::string l = CleanLine2((*ini)[section]["ScaleRPM"]);
+		if (!l.empty())
+		{
+			bool b = std::stoul(CleanLine(l)) != 0;
+			if (bIsEngine)
+				car->engine.bScaleToGin = b;
+			else
+				car->exhaust.bScaleToGin = b;
+		}
+	}
+
 	if ((*ini)[section].has("TransposeRPM"))
 	{
 		std::string l = CleanLine2((*ini)[section]["TransposeRPM"]);
@@ -444,9 +488,16 @@ bool LoadGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bIsEngi
 		{
 			bool b = std::stoul(CleanLine(l)) != 0;
 			if (bIsEngine)
+			{
 				car->engine.bTransposeToGin = b;
+				car->engine.bScaleToGin = false;
+
+			}
 			else
+			{
 				car->exhaust.bTransposeToGin = b;
+				car->exhaust.bScaleToGin = false;
+			}
 		}
 	}
 
@@ -496,9 +547,16 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 			float f = std::stof(CleanLine(l));
 			gs->SetMinFrequency(f);
 			if (bIsEngine)
+			{
 				car->engine.bTransposeToGin = false;
+				car->engine.bScaleToGin = false;
+
+			}
 			else
+			{
 				car->exhaust.bTransposeToGin = false;
+				car->exhaust.bScaleToGin = false;
+			}
 
 
 			bReadOneValue = true;
@@ -513,9 +571,15 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 			float f = std::stof(CleanLine(l));
 			gs->SetMinFrequency(f);
 			if (bIsEngine)
+			{
 				car->engine.bTransposeToGin = false;
+				car->engine.bScaleToGin = false;
+			}
 			else
+			{
 				car->exhaust.bTransposeToGin = false;
+				car->exhaust.bScaleToGin = false;
+			}
 			bReadOneValue = true;
 		}
 	}
@@ -534,6 +598,7 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 			{
 				car->engine.transpose = f;
 				car->engine.bTransposeToGin = true;
+				car->engine.bScaleToGin = false;
 				if (car->engine.redlineStart)
 					rl = car->engine.redlineStart;
 			}
@@ -541,6 +606,7 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 			{
 				car->exhaust.transpose = f;
 				car->exhaust.bTransposeToGin = true;
+				car->exhaust.bScaleToGin = true;
 				if (car->exhaust.redlineStart)
 					rl = car->exhaust.redlineStart;
 			}
@@ -1191,9 +1257,9 @@ int Init()
 	injector::MakeCALL(0x00434E73, hkSetPitchShift);
 	injector::MakeCALL(0x00435018, hkSetPitchShift);
 
-	injector::MakeCALL(0x0051BB31, LoadOpponentBankHook, true);
-	// disable game optimization for re-using sounds
-	injector::MakeJMP(0x0051BAF8, 0x51BB12);
+	// injector::MakeCALL(0x0051BB31, LoadOpponentBankHook, true);
+	// // disable game optimization for re-using sounds
+	// injector::MakeJMP(0x0051BAF8, 0x51BB12);
 
 	injector::MakeCALL(0x0053A457, DeinitHook);
 
