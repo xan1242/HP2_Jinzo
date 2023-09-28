@@ -875,7 +875,7 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 		if (!l.empty())
 		{
 			uint32_t v = std::stoul(CleanLine(l));
-			gs->SetRedlineSmackStart(v);
+			gs->SetRedlineFadeTime(v);
 			bReadOneValue = true;
 		}
 	}
