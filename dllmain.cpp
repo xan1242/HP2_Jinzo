@@ -335,7 +335,7 @@ bool LoadCarData(HP2GinsuCar* car)
 			car->engine.ginStream->SetMinFrequency(car->engine.ginStream->GetMinFrequency() + car->engine.transpose);
 		}
 
-		if (!car->exhaust.bScaleToGin)
+		if (!car->engine.bScaleToGin)
 		{
 			if (car->engine.minRPM)
 				car->engine.ginStream->SetMinFrequency(car->engine.minRPM + car->engine.transpose);
