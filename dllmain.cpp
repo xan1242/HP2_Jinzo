@@ -300,10 +300,14 @@ bool LoadCarData(HP2GinsuCar* car)
 			car->exhaust.ginStream->SetMinFrequency(car->exhaust.ginStream->GetMinFrequency() + car->exhaust.transpose);
 		}
 
-		if (car->exhaust.minRPM)
-			car->exhaust.ginStream->SetMinFrequency(car->exhaust.minRPM + car->exhaust.transpose);
-		if (car->exhaust.maxRPM)
-			car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM + car->exhaust.transpose);
+		if (!car->exhaust.bScaleToGin)
+		{
+			if (car->exhaust.minRPM)
+				car->exhaust.ginStream->SetMinFrequency(car->exhaust.minRPM + car->exhaust.transpose);
+			if (car->exhaust.maxRPM)
+				car->exhaust.ginStream->SetMaxFrequency(car->exhaust.maxRPM + car->exhaust.transpose);
+		}
+
 		if (car->exhaust.redlineStart)
 		{
 			if (car->exhaust.bScaleToGin)
@@ -330,10 +334,15 @@ bool LoadCarData(HP2GinsuCar* car)
 			car->engine.transpose = MinRPM - car->engine.ginStream->GetMinFrequency();
 			car->engine.ginStream->SetMinFrequency(car->engine.ginStream->GetMinFrequency() + car->engine.transpose);
 		}
-		if (car->engine.minRPM)
-			car->engine.ginStream->SetMinFrequency(car->engine.minRPM + car->engine.transpose);
-		if (car->engine.maxRPM)
-			car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM + car->engine.transpose);
+
+		if (!car->exhaust.bScaleToGin)
+		{
+			if (car->engine.minRPM)
+				car->engine.ginStream->SetMinFrequency(car->engine.minRPM + car->engine.transpose);
+			if (car->engine.maxRPM)
+				car->engine.ginStream->SetMaxFrequency(car->engine.maxRPM + car->engine.transpose);
+		}
+
 		if (car->engine.redlineStart)
 		{
 			if (car->exhaust.bScaleToGin)
