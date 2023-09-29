@@ -29,7 +29,7 @@
 
 BASSGinsuPlayer* gPlayer;
 HP2Ginsu gGinsu;
-HP2GinsuCar *activeCar;
+HP2GinsuCar* activeCar;
 
 uintptr_t sub_5F0290 = 0x5F0290;
 uintptr_t sub_5EF2F0 = 0x5EF2F0;
@@ -40,7 +40,7 @@ void __declspec(naked) SetPitchShiftHook()
 {
 	_asm
 	{
-		mov     al, byte ptr ds:[0x84E460]
+		mov     al, byte ptr ds : [0x84E460]
 		push    esi
 		test    al, al
 		push    edi
@@ -53,58 +53,58 @@ void __declspec(naked) SetPitchShiftHook()
 
 		loc_5ECEC3:
 		mov     eax, [esp + 0Ch]
-		push    eax
-		call    sub_5F0290
-		mov     edi, eax
-		add     esp, 4
-		test    edi, edi
-		jl      short loc_5ECF37
-		lea     ecx, [esp + 0Ch]
-		mov     dword ptr[esp + 0Ch], 0FFFFFFFFh
-		push    ecx
-		push    edi
-		call    sub_5EFD90
-		add     esp, 8
-		test    eax, eax
-		jz      short loc_5ECF37
-		// mov     esi, [esp + 10h]
-		mov     esi, HP2_FIXED_PITCH
+			push    eax
+			call    sub_5F0290
+			mov     edi, eax
+			add     esp, 4
+			test    edi, edi
+			jl      short loc_5ECF37
+			lea     ecx, [esp + 0Ch]
+			mov     dword ptr[esp + 0Ch], 0FFFFFFFFh
+			push    ecx
+			push    edi
+			call    sub_5EFD90
+			add     esp, 8
+			test    eax, eax
+			jz      short loc_5ECF37
+			// mov     esi, [esp + 10h]
+			mov     esi, HP2_FIXED_PITCH
 
-		loc_5ECEF4:
+			loc_5ECEF4 :
 		mov     eax, [esp + 0Ch]
-		mov     edx, dword ptr ds:[0x84E4CC]
-		shl     eax, 7
-		add     eax, edx
-		xor edx, edx
-		mov     dx, [eax + 7Ch]
-		cmp     edx, esi
-		jz      short loc_5ECF3C
-		mov[eax + 7Ch], si
-		mov     eax, [esp + 0Ch]
-		push    eax
-		call    sub_5EF2F0
-		mov     ecx, [esp + 10h]
-		push    ecx
-		call    sub_5EF1D0
-		lea     edx, [esp + 14h]
-		push    edx
-		push    edi
-		call    sub_5EFD90
-		add     esp, 10h
-		test    eax, eax
-		jnz     short loc_5ECEF4
+			mov     edx, dword ptr ds : [0x84E4CC]
+			shl     eax, 7
+			add     eax, edx
+			xor edx, edx
+			mov     dx, [eax + 7Ch]
+			cmp     edx, esi
+			jz      short loc_5ECF3C
+			mov[eax + 7Ch], si
+			mov     eax, [esp + 0Ch]
+			push    eax
+			call    sub_5EF2F0
+			mov     ecx, [esp + 10h]
+			push    ecx
+			call    sub_5EF1D0
+			lea     edx, [esp + 14h]
+			push    edx
+			push    edi
+			call    sub_5EFD90
+			add     esp, 10h
+			test    eax, eax
+			jnz     short loc_5ECEF4
 
-		loc_5ECF37:
+			loc_5ECF37 :
 		mov     eax, edi
-		pop     edi
-		pop     esi
-		retn
+			pop     edi
+			pop     esi
+			retn
 
-		loc_5ECF3C:
+			loc_5ECF3C :
 		pop     edi
-		xor     eax, eax
-		pop     esi
-		retn
+			xor eax, eax
+			pop     esi
+			retn
 	}
 }
 
@@ -138,7 +138,30 @@ void GinsuRPMUpdater()
 	{
 		for (int i = 0; i < gGinsu.cars.size(); i++)
 		{
-			gGinsu.cars[i]->Render();
+			uintptr_t that = *(uintptr_t*)0x0083C024;
+			uintptr_t carPtr = 0;
+
+			if (gGinsu.cars[i]->bIsOpponent)
+			{
+				carPtr = *(uintptr_t*)(that + 0x44);
+				carPtr = *(uintptr_t*)(carPtr + (gGinsu.cars[i]->carID * 4));
+			}
+			else
+			{
+				carPtr = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), gGinsu.cars[i]->carID);
+			}
+
+			if (carPtr)
+			{
+				float rpmval = *(float*)(carPtr + 4) * 9.5492964f;
+				float throttle = (float)(*(uint8_t*)(carPtr + 0x62F)) / 255.0f;
+				float speedMPS = *(float*)(carPtr + 0x738);
+				bool bCurrentlyShifting = *(uint8_t*)(carPtr + 0x64) != 0;
+				bool bIsInReverse = *(uint8_t*)(carPtr + 0x60) == 0;
+				bool bIsInNeutral = *(uint8_t*)(carPtr + 0x60) == 1;
+
+				gGinsu.cars[i]->Update(rpmval, throttle, speedMPS, (bCurrentlyShifting && !bIsInNeutral), bIsInReverse);
+			}
 		}
 
 		Sleep(1);
@@ -1083,7 +1106,7 @@ bool LoadBankHook(uint32_t caridx)
 	std::string ininame = curCarName;
 	ininame += ".ini";
 	iniPath.append(ininame);
-	
+
 	if (std::filesystem::exists(iniPath))
 	{
 		HP2GinsuCar* c = gGinsu.AddCar(gPlayer, curCarName, curCarID, caridx, false);
@@ -1176,12 +1199,12 @@ void __declspec(naked) hkPreLoadBank()
 
 		push edi
 		push 0x64
-		lea eax, [ebp-0x14]
+		lea eax, [ebp - 0x14]
 		jmp epPreLoadBank_False
 
-	hkPLB1:
-		mov esi, dword ptr ds:[0x7930E4][esi]
-		jmp epPreLoadBank_True
+		hkPLB1 :
+		mov esi, dword ptr ds : [0x7930E4] [esi]
+			jmp epPreLoadBank_True
 	}
 }
 
@@ -1208,7 +1231,7 @@ int LoadOpponentBankHook(const char* vivname, const char* bnkname, uint32_t audi
 	std::string ininame = carName;
 	ininame += ".ini";
 	iniPath.append(ininame);
-	
+
 	if (std::filesystem::exists(iniPath))
 	{
 		HP2GinsuCar* c = gGinsu.AddCar(gPlayer, carName, regESI / 4, audidx, true);
@@ -1287,39 +1310,6 @@ void DeinitHook(const char* str)
 	reinterpret_cast<void(*)(const char*, ...)>(0x538140)(str);
 }
 
-void UpdateCarsHook()
-{
-	for (int i = 0; i < gGinsu.cars.size(); i++)
-	{
-		uintptr_t that = *(uintptr_t*)0x0083C024;
-		uintptr_t carPtr = 0;
-
-		if (gGinsu.cars[i]->bIsOpponent)
-		{
-			carPtr = *(uintptr_t*)(that + 0x44);
-			carPtr = *(uintptr_t*)(carPtr + (gGinsu.cars[i]->carID * 4));
-		}
-		else
-		{
-			carPtr = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), gGinsu.cars[i]->carID);
-		}
-
-		if (carPtr)
-		{
-			float rpmval = *(float*)(carPtr + 4) * 9.5492964f;
-			float throttle = (float)(*(uint8_t*)(carPtr + 0x62F)) / 255.0f;
-			float speedMPS = *(float*)(carPtr + 0x738);
-			bool bCurrentlyShifting = *(uint8_t*)(carPtr + 0x64) != 0;
-			bool bIsInReverse = *(uint8_t*)(carPtr + 0x60) == 0;
-			bool bIsInNeutral = *(uint8_t*)(carPtr + 0x60) == 1;
-
-			gGinsu.cars[i]->UpdateValues(rpmval, throttle, speedMPS, (bCurrentlyShifting && !bIsInNeutral), bIsInReverse);
-		}
-	}
-
-	return reinterpret_cast<void(*)()>(0x41D020)();
-}
-
 #pragma runtime_checks("", restore)
 
 int Init()
@@ -1347,7 +1337,6 @@ int Init()
 	// injector::MakeJMP(0x0051BAF8, 0x51BB12);
 
 	injector::MakeCALL(0x0053A457, DeinitHook);
-	injector::MakeCALL(0x004D0250, UpdateCarsHook);
 
 	//injector::MakeCALL(0x0051B1DC, OppEngineSoundHook, true);
 	//injector::MakeCALL(0x0051B340, OppEngineSoundHook, true);
@@ -1414,8 +1403,8 @@ int Init()
 
 	struct InjectPCM2
 	{
-	    void operator()(injector::reg_pack& regs)
-	    {
+		void operator()(injector::reg_pack& regs)
+		{
 			regs.eax = *(uint32_t*)0x850778;
 			regs.edi += regs.eax;
 
@@ -1449,7 +1438,7 @@ int Init()
 					}
 				}
 			}
-	    }
+		}
 	}; injector::MakeInline<InjectPCM2>(0x005F4EFE, 0x005F4F05);
 
 	struct FreeHook

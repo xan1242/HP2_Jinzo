@@ -34,11 +34,6 @@ private:
 	bool bIsInReverse;
 	bool bIsInReverseOld;
 
-	float curRPM;
-	float curThrottle;
-	float curSpeed;
-	bool bCurIsShifting;
-	bool bCurIsReverse;
 
 public:
 	std::string carName;
@@ -88,9 +83,9 @@ public:
 		return true;
 	}
 
-	void Render()
+	void Update(float rpm, float throttle, float speed, bool bIsShifting, bool bIsReverse)
 	{
-		bIsInReverse = bCurIsReverse;
+		bIsInReverse = bIsReverse;
 		if (bIsInReverse != bIsInReverseOld)
 		{
 			if (exhaust.ginStream)
@@ -102,48 +97,39 @@ public:
 
 		if (exhaust.ginStream)
 		{
-			exhaust.ginStream->SetCurrentlyShifting(bCurIsShifting);
-			exhaust.ginStream->SetThrottle(curThrottle);
-			exhaust.ginStream->SetSpeed(curSpeed);
+			exhaust.ginStream->SetCurrentlyShifting(bIsShifting);
+			exhaust.ginStream->SetThrottle(throttle);
+			exhaust.ginStream->SetSpeed(speed);
 
 			if (exhaust.bScaleToGin)
 			{
-				float p = (curRPM - exhaust.minRPM) / (exhaust.maxRPM - exhaust.minRPM);
+				float p = (rpm - exhaust.minRPM) / (exhaust.maxRPM - exhaust.minRPM);
 				p = std::clamp(p, 0.0f, 1.0f);
 				exhaust.ginStream->SetFrequencyFromPercentage(p);
 			}
-		    else if (exhaust.bTransposeToGin)
-				exhaust.ginStream->SetFrequency(curRPM + exhaust.transpose);
+			else if (exhaust.bTransposeToGin)
+				exhaust.ginStream->SetFrequency(rpm + exhaust.transpose);
 			else
-				exhaust.ginStream->SetFrequency(curRPM);
+				exhaust.ginStream->SetFrequency(rpm);
 		}
 
 		if (engine.ginStream)
 		{
-			engine.ginStream->SetCurrentlyShifting(bCurIsShifting);
-			engine.ginStream->SetThrottle(curThrottle);
-			engine.ginStream->SetSpeed(curSpeed);
+			engine.ginStream->SetCurrentlyShifting(bIsShifting);
+			engine.ginStream->SetThrottle(throttle);
+			engine.ginStream->SetSpeed(speed);
 
 			if (exhaust.bScaleToGin)
 			{
-				float p = (curRPM - engine.minRPM) / (engine.maxRPM - engine.minRPM);
+				float p = (rpm - engine.minRPM) / (engine.maxRPM - engine.minRPM);
 				p = std::clamp(p, 0.0f, 1.0f);
 				engine.ginStream->SetFrequencyFromPercentage(p);
 			}
 			else if (engine.bTransposeToGin)
-				engine.ginStream->SetFrequency(curRPM + engine.transpose);
+				engine.ginStream->SetFrequency(rpm + engine.transpose);
 			else
-				engine.ginStream->SetFrequency(curRPM);
+				engine.ginStream->SetFrequency(rpm);
 		}
-	}
-
-	void UpdateValues(float rpm, float throttle, float speed, bool bIsShifting, bool bIsReverse)
-	{
-		curRPM = rpm;
-		curThrottle = throttle;
-		curSpeed = speed;
-		bCurIsShifting = bIsShifting;
-		bCurIsReverse = bIsReverse;
 	}
 
 	HP2GinsuCar(BASSGinsuPlayer* pPlayer, const char* name, uint32_t id, uint32_t audIdx, bool _bIsOpponent)
@@ -154,12 +140,6 @@ public:
 		bIsEngineActive = false;
 		player = pPlayer;
 		bIsOpponent = _bIsOpponent;
-
-		curRPM = 0.0f;
-		curThrottle = 0.0f;
-		curSpeed = 0.0f;
-		bCurIsShifting = false;
-		bCurIsReverse = false;
 
 		exhaust = { 0 };
 		engine = { 0 };
@@ -259,9 +239,9 @@ public:
 		}
 	}
 
-	HP2Ginsu() 
-	{ 
-		cars.clear(); 
+	HP2Ginsu()
+	{
+		cars.clear();
 	}
 
 	~HP2Ginsu()
