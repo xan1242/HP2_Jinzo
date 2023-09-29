@@ -138,30 +138,7 @@ void GinsuRPMUpdater()
 	{
 		for (int i = 0; i < gGinsu.cars.size(); i++)
 		{
-			uintptr_t that = *(uintptr_t*)0x0083C024;
-			uintptr_t carPtr = 0;
-
-			if (gGinsu.cars[i]->bIsOpponent)
-			{
-				carPtr = *(uintptr_t*)(that + 0x44);
-				carPtr = *(uintptr_t*)(carPtr + (gGinsu.cars[i]->carID * 4));
-			}
-			else
-			{
-				carPtr = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), gGinsu.cars[i]->carID);
-			}
-
-			if (carPtr)
-			{
-				float rpmval = *(float*)(carPtr + 4) * 9.5492964f;
-				float throttle = (float)(*(uint8_t*)(carPtr + 0x62F)) / 255.0f;
-				float speedMPS = *(float*)(carPtr + 0x738);
-				bool bCurrentlyShifting = *(uint8_t*)(carPtr + 0x64) != 0;
-				bool bIsInReverse = *(uint8_t*)(carPtr + 0x60) == 0;
-				bool bIsInNeutral = *(uint8_t*)(carPtr + 0x60) == 1;
-
-				gGinsu.cars[i]->Update(rpmval, throttle, speedMPS, (bCurrentlyShifting && !bIsInNeutral), bIsInReverse);
-			}
+			gGinsu.cars[i]->Render();
 		}
 
 		Sleep(1);
@@ -1310,6 +1287,39 @@ void DeinitHook(const char* str)
 	reinterpret_cast<void(*)(const char*, ...)>(0x538140)(str);
 }
 
+void UpdateCarsHook()
+{
+	for (int i = 0; i < gGinsu.cars.size(); i++)
+	{
+		uintptr_t that = *(uintptr_t*)0x0083C024;
+		uintptr_t carPtr = 0;
+
+		if (gGinsu.cars[i]->bIsOpponent)
+		{
+			carPtr = *(uintptr_t*)(that + 0x44);
+			carPtr = *(uintptr_t*)(carPtr + (gGinsu.cars[i]->carID * 4));
+		}
+		else
+		{
+			carPtr = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t, uint32_t)>(0x0041C510)(*(uintptr_t*)(that + 0x44), gGinsu.cars[i]->carID);
+		}
+
+		if (carPtr)
+		{
+			float rpmval = *(float*)(carPtr + 4) * 9.5492964f;
+			float throttle = (float)(*(uint8_t*)(carPtr + 0x62F)) / 255.0f;
+			float speedMPS = *(float*)(carPtr + 0x738);
+			bool bCurrentlyShifting = *(uint8_t*)(carPtr + 0x64) != 0;
+			bool bIsInReverse = *(uint8_t*)(carPtr + 0x60) == 0;
+			bool bIsInNeutral = *(uint8_t*)(carPtr + 0x60) == 1;
+
+			gGinsu.cars[i]->UpdateValues(rpmval, throttle, speedMPS, (bCurrentlyShifting && !bIsInNeutral), bIsInReverse);
+		}
+	}
+
+	return reinterpret_cast<void(*)()>(0x41D020)();
+}
+
 #pragma runtime_checks("", restore)
 
 int Init()
@@ -1337,6 +1347,7 @@ int Init()
 	// injector::MakeJMP(0x0051BAF8, 0x51BB12);
 
 	injector::MakeCALL(0x0053A457, DeinitHook);
+	injector::MakeCALL(0x004D0250, UpdateCarsHook);
 
 	//injector::MakeCALL(0x0051B1DC, OppEngineSoundHook, true);
 	//injector::MakeCALL(0x0051B340, OppEngineSoundHook, true);
