@@ -671,6 +671,28 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 		}
 	}
 
+	if ((*ini)[section].has("AccelXFadeRPMRatio"))
+	{
+		std::string l = (*ini)[section]["AccelXFadeRPMRatio"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetAccelXFadeRatio(f);
+			bReadOneValue = true;
+		}
+	}
+
+	if ((*ini)[section].has("DecelXFadeRPMRatio"))
+	{
+		std::string l = (*ini)[section]["DecelXFadeRPMRatio"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetDecelXFadeRatio(f);
+			bReadOneValue = true;
+		}
+	}
+
 	if ((*ini)[section].has("eqMinGainACL"))
 	{
 		std::string l = (*ini)[section]["eqMinGainACL"];
