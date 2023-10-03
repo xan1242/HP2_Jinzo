@@ -671,6 +671,39 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 		}
 	}
 
+	if ((*ini)[section].has("AccelRelease"))
+	{
+		std::string l = (*ini)[section]["AccelRelease"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetAccelRelease(f);
+			bReadOneValue = true;
+		}
+	}
+
+	if ((*ini)[section].has("DecelRelease"))
+	{
+		std::string l = (*ini)[section]["DecelRelease"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetDecelRelease(f);
+			bReadOneValue = true;
+		}
+	}
+
+	if ((*ini)[section].has("ThrottleCurve"))
+	{
+		std::string l = (*ini)[section]["ThrottleCurve"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetThrottleCurve(f);
+			bReadOneValue = true;
+		}
+	}
+
 	if ((*ini)[section].has("AccelXFadeRPMRatio"))
 	{
 		std::string l = (*ini)[section]["AccelXFadeRPMRatio"];
