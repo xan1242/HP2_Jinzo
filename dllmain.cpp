@@ -704,6 +704,17 @@ bool LoadParamGinConfig(std::filesystem::path iniPath, HP2GinsuCar* car, bool bI
 		}
 	}
 
+	if ((*ini)[section].has("DecelFadePoint"))
+	{
+		std::string l = (*ini)[section]["DecelFadePoint"];
+		if (!l.empty())
+		{
+			float f = std::stof(CleanLine(l));
+			gs->SetDecelFadePoint(f);
+			bReadOneValue = true;
+		}
+	}
+
 	if ((*ini)[section].has("AccelXFadeRPMRatio"))
 	{
 		std::string l = (*ini)[section]["AccelXFadeRPMRatio"];
