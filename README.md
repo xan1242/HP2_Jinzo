@@ -1,3 +1,9 @@
+# PROJECT NOTE
+
+This _was_ a project in the works, however, considering no work had been done in a while (plus I'm not really interested in HP2 Seattle anymore), I'm publishing this as-is.
+
+It is very broken and needs a lot of work. Use at your own risk (**this is your loud noise warning**).
+
 # Jinzo for NFS Hot Pursuit 2
 
 This is a plugin for Need for Speed Hot Pursuit 2 which replaces the stock engine sounds with Ginsu based sounds.
